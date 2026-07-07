@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>관리자 페이지 — Coffee Order AI</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', 'Noto Sans KR', Arial, sans-serif;
+            background: #0f1117;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        /* ── 헤더 ── */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            background: #1a1d27;
+            border-bottom: 1px solid #2e3348;
+        }
+        .header-logo {
+            font-size: 20px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #6366f1, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .header-right { display: flex; align-items: center; gap: 12px; }
+        .admin-badge {
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(99,102,241,0.15);
+            border: 1px solid #6366f1;
+            color: #a5b4fc;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .btn-logout {
+            padding: 7px 16px;
+            border: 1px solid #2e3348;
+            border-radius: 8px;
+            background: transparent;
+            color: #8892a4;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-logout:hover { color: #f87171; border-color: #f87171; }
+        .btn-main {
+            padding: 7px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #22263a;
+            color: #e2e8f0;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-main:hover { background: #2e3348; }
+
+        /* ── 레이아웃 ── */
+        .shell {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            min-height: calc(100vh - 57px);
+        }
+
+        /* ── 사이드바 ── */
+        .sidebar {
+            background: #1a1d27;
+            border-right: 1px solid #2e3348;
+            padding: 20px 12px;
+        }
+        .sidebar-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #4a5568;
+            padding: 0 8px;
+            margin-bottom: 8px;
+        }
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: #8892a4;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 4px;
+            transition: background 0.15s, color 0.15s;
+        }
+        .nav-btn:hover { background: #22263a; color: #e2e8f0; }
+        .nav-btn.active { background: #22263a; color: #6366f1; }
+
+        /* ── 메인 콘텐츠 ── */
+        .main { padding: 28px 32px; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .page-sub { color: #8892a4; font-size: 14px; margin-bottom: 24px; }
+
+        /* ── 카드 ── */
+        .card {
+            background: #1a1d27;
+            border: 1px solid #2e3348;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #e2e8f0;
+        }
+
+        /* ── 폼 ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { font-size: 12px; font-weight: 600; color: #94a3b8; }
+        input, select, textarea {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #2e3348;
+            background: #22263a;
+            color: #e2e8f0;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        input:focus, select:focus, textarea:focus { border-color: #6366f1; }
+        textarea { resize: vertical; min-height: 80px; }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #2e3348;
+            background: #22263a;
+        }
+        .checkbox-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: #6366f1; }
+
+        /* ── 버튼 ── */
+        .btn-primary {
+            padding: 11px 24px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .btn-primary:hover { opacity: 0.88; }
+
+        .btn-danger {
+            padding: 7px 14px;
+            border: 1px solid #f87171;
+            border-radius: 8px;
+            background: transparent;
+            color: #f87171;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-danger:hover { background: rgba(248,113,113,0.1); }
+
+        .btn-edit {
+            padding: 7px 14px;
+            border: 1px solid #6366f1;
+            border-radius: 8px;
+            background: transparent;
+            color: #a5b4fc;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .btn-edit:hover { background: rgba(99,102,241,0.1); }
+
+        /* ── 테이블 ── */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th {
+            text-align: left;
+            padding: 10px 14px;
+            border-bottom: 1px solid #2e3348;
+            color: #8892a4;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        td { padding: 12px 14px; border-bottom: 1px solid #22263a; }
+        tr:hover td { background: #1e2235; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-active  { background: rgba(34,211,238,0.12); color: #22d3ee; }
+        .badge-inactive{ background: rgba(248,113,113,0.12); color: #f87171; }
+        .badge-paid    { background: rgba(74,222,128,0.12);  color: #4ade80; }
+        .badge-cancel  { background: rgba(248,113,113,0.12); color: #f87171; }
+        .badge-pending { background: rgba(250,204,21,0.12);  color: #facc15; }
+
+        /* ── 토스트 ── */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            background: #22263a;
+            border: 1px solid #2e3348;
+            color: #e2e8f0;
+            font-size: 14px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 999;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { border-color: #4ade80; color: #4ade80; }
+        .toast.error   { border-color: #f87171; color: #f87171; }
+
+        /* ── 모달 ── */
+        .modal-backdrop {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            place-items: center;
+            z-index: 100;
+        }
+        .modal-backdrop.open { display: grid; }
+        .modal {
+            background: #1a1d27;
+            border: 1px solid #2e3348;
+            border-radius: 20px;
+            padding: 28px;
+            width: min(480px, 92vw);
+        }
+        .modal-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; }
+        .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+        .btn-cancel-modal {
+            padding: 10px 20px;
+            border: 1px solid #2e3348;
+            border-radius: 10px;
+            background: transparent;
+            color: #8892a4;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .shell { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .form-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header class="header">
+    <div class="header-logo">☕ Coffee Order AI — 관리자</div>
+    <div class="header-right">
+        <span class="admin-badge">👑 관리자</span>
+        <button class="btn-main" onclick="window.location.href='/main'">← 메인으로</button>
+        <button class="btn-logout" onclick="logout()">로그아웃</button>
+    </div>
+</header>
+
+<div class="shell">
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+        <p class="sidebar-label">관리 메뉴</p>
+        <button class="nav-btn active" onclick="showPage('menuPage', this)">🍵 메뉴 관리</button>
+        <button class="nav-btn" onclick="showPage('orderPage', this)">📦 주문 내역</button>
+        <button class="nav-btn" onclick="showPage('userPage', this)">👤 회원 정보</button>
+    </aside>
+
+    <!-- 메인 -->
+    <main class="main">
+
+        <!-- ── 메뉴 관리 ── -->
+        <section id="menuPage" class="page active">
+            <h1 class="page-title">🍵 메뉴 관리</h1>
+            <p class="page-sub">메뉴를 추가하거나 수정·비활성화할 수 있습니다.</p>
+
+            <div class="card">
+                <p class="card-title">새 메뉴 추가</p>
+                <form id="addMenuForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>메뉴 이름 *</label>
+                            <input id="menuName" type="text" placeholder="예: 딸기 라떼" required />
+                        </div>
+                        <div class="form-group">
+                            <label>카테고리 *</label>
+                            <select id="menuCategory">
+                                <option value="coffee">coffee</option>
+                                <option value="non_coffee">non_coffee</option>
+                                <option value="dessert">dessert</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>가격 (원) *</label>
+                            <input id="menuPrice" type="number" placeholder="예: 4500" min="0" required />
+                        </div>
+                        <div class="form-group">
+                            <label>이미지 URL</label>
+                            <input id="menuImage" type="text" placeholder="https://..." />
+                        </div>
+                        <div class="form-group full">
+                            <label>메뉴 설명</label>
+                            <textarea id="menuDesc" placeholder="메뉴 설명을 입력하세요"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>온도 옵션</label>
+                            <div class="checkbox-row">
+                                <input type="checkbox" id="menuHot" checked />
+                                <label for="menuHot" style="color:#e2e8f0">HOT 제공</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>&nbsp;</label>
+                            <div class="checkbox-row">
+                                <input type="checkbox" id="menuIce" checked />
+                                <label for="menuIce" style="color:#e2e8f0">ICE 제공</label>
+                            </div>
+                        </div>
+                    </div>
+                    <br/>
+                    <button type="submit" class="btn-primary">+ 메뉴 추가</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <p class="card-title">메뉴 목록</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>이름</th>
+                                <th>카테고리</th>
+                                <th>가격</th>
+                                <th>온도</th>
+                                <th>상태</th>
+                                <th>관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menuTableBody">
+                            <tr><td colspan="7" style="color:#4a5568;text-align:center">불러오는 중...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── 주문 내역 ── -->
+        <section id="orderPage" class="page">
+            <h1 class="page-title">📦 주문 내역</h1>
+            <p class="page-sub">전체 주문 내역을 확인하고 취소할 수 있습니다.</p>
+
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>주문번호</th>
+                                <th>회원</th>
+                                <th>총액</th>
+                                <th>상태</th>
+                                <th>주문일시</th>
+                                <th>관리</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderTableBody">
+                            <tr><td colspan="6" style="color:#4a5568;text-align:center">불러오는 중...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── 회원 정보 ── -->
+        <section id="userPage" class="page">
+            <h1 class="page-title">👤 회원 정보</h1>
+            <p class="page-sub">내 계정 정보를 수정할 수 있습니다.</p>
+
+            <div class="card">
+                <p class="card-title">내 정보 수정</p>
+                <form id="updateMeForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>새 이름</label>
+                            <input id="newName" type="text" placeholder="변경할 이름 입력" />
+                        </div>
+                        <div class="form-group">
+                            <label>새 비밀번호</label>
+                            <input id="newPassword" type="password" placeholder="변경할 비밀번호 입력" />
+                        </div>
+                    </div>
+                    <br/>
+                    <button type="submit" class="btn-primary">정보 수정</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- 메뉴 수정 모달 -->
+<div id="editModal" class="modal-backdrop">
+    <div class="modal">
+        <p class="modal-title">메뉴 수정</p>
+        <input type="hidden" id="editMenuId" />
+        <div class="form-grid">
+            <div class="form-group">
+                <label>메뉴 이름</label>
+                <input id="editName" type="text" />
+            </div>
+            <div class="form-group">
+                <label>가격 (원)</label>
+                <input id="editPrice" type="number" min="0" />
+            </div>
+            <div class="form-group full">
+                <label>설명</label>
+                <textarea id="editDesc"></textarea>
+            </div>
+            <div class="form-group">
+                <label>판매 상태</label>
+                <select id="editActive">
+                    <option value="true">판매중</option>
+                    <option value="false">비활성화</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-cancel-modal" onclick="closeModal()">취소</button>
+            <button class="btn-primary" onclick="submitEdit()">수정 완료</button>
+        </div>
+    </div>
+</div>
+
+<!-- 토스트 -->
+<div id="toast" class="toast"></div>
+
+<script src="/static/auth_guard.js"></script>
+<script>
+    // ── 페이지 전환 ────────────────────────────────────────────
+    function showPage(pageId, btn) {
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById(pageId).classList.add("active");
+        btn.classList.add("active");
+
+        if (pageId === "menuPage")  loadMenus();
+        if (pageId === "orderPage") loadOrders();
+    }
+
+    // ── 토스트 메시지 ──────────────────────────────────────────
+    function showToast(msg, type = "success") {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = `toast ${type} show`;
+        setTimeout(() => t.classList.remove("show"), 3000);
+    }
+
+    // ── 로그아웃 ───────────────────────────────────────────────
+    function logout() {
+        localStorage.removeItem("access_token");
+        localStorage.removeItem("username");
+        window.location.href = "/";
+    }
+
+    // ── 메뉴 목록 불러오기 ─────────────────────────────────────
+    async function loadMenus() {
+        const res  = await authFetch("/api/admin/menus");
+        const data = await res.json();
+        const tbody = document.getElementById("menuTableBody");
+
+        if (!data.menus || data.menus.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" style="color:#4a5568;text-align:center">메뉴가 없습니다.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = data.menus.map(m => `
+            <tr>
+                <td>${m.id}</td>
+                <td>${m.name}</td>
+                <td>${m.category}</td>
+                <td>${m.price.toLocaleString()}원</td>
+                <td>
+                    ${m.is_hot ? '<span class="badge badge-active">HOT</span> ' : ""}
+                    ${m.is_ice ? '<span class="badge badge-active">ICE</span>' : ""}
+                </td>
+                <td>
+                    ${m.is_active
+                        ? '<span class="badge badge-active">판매중</span>'
+                        : '<span class="badge badge-inactive">비활성</span>'}
+                </td>
+                <td style="display:flex;gap:6px">
+                    <button class="btn-edit" onclick="openEditModal(${m.id}, '${m.name}', ${m.price}, \`${m.description || ''}\`, ${m.is_active})">수정</button>
+                    <button class="btn-danger" onclick="deactivateMenu(${m.id}, '${m.name}')">비활성화</button>
+                </td>
+            </tr>
+        `).join("");
+    }
+    // ── 관리자 확인 ───────────────────────────────────────────
+    async function checkAdmin() {
+        const res  = await authFetch("/api/me");
+        const data = await res.json();
+        if (!data.is_admin) {
+            alert("관리자만 접근할 수 있습니다.");
+            window.location.href = "/main";
+        }
+    }
+
+    // ── 메뉴 추가 ─────────────────────────────────────────────
+    document.getElementById("addMenuForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const body = {
+            name:        document.getElementById("menuName").value.trim(),
+            category:    document.getElementById("menuCategory").value,
+            price:       parseInt(document.getElementById("menuPrice").value),
+            description: document.getElementById("menuDesc").value.trim(),
+            image_url:   document.getElementById("menuImage").value.trim() || null,
+            is_hot:      document.getElementById("menuHot").checked,
+            is_ice:      document.getElementById("menuIce").checked,
+        };
+        const res = await authFetch("/api/admin/menu", { method: "POST", body: JSON.stringify(body) });
+        const data = await res.json();
+        if (res.ok) {
+            showToast(`✅ ${data.message}`);
+            e.target.reset();
+            loadMenus();
+        } else {
+            showToast(`❌ ${data.detail}`, "error");
+        }
+    });
+
+    // ── 메뉴 수정 모달 ────────────────────────────────────────
+    function openEditModal(id, name, price, desc, isActive) {
+        document.getElementById("editMenuId").value  = id;
+        document.getElementById("editName").value    = name;
+        document.getElementById("editPrice").value   = price;
+        document.getElementById("editDesc").value    = desc;
+        document.getElementById("editActive").value  = String(isActive);
+        document.getElementById("editModal").classList.add("open");
+    }
+    function closeModal() {
+        document.getElementById("editModal").classList.remove("open");
+    }
+    async function submitEdit() {
+        const id = document.getElementById("editMenuId").value;
+        const body = {
+            name:       document.getElementById("editName").value.trim(),
+            price:      parseInt(document.getElementById("editPrice").value),
+            description:document.getElementById("editDesc").value.trim(),
+            is_active:  document.getElementById("editActive").value === "true",
+        };
+        const res  = await authFetch(`/api/admin/menu/${id}`, { method: "PUT", body: JSON.stringify(body) });
+        const data = await res.json();
+        if (res.ok) {
+            showToast(`✅ ${data.message}`);
+            closeModal();
+            loadMenus();
+        } else {
+            showToast(`❌ ${data.detail}`, "error");
+        }
+    }
+
+    // ── 메뉴 비활성화 ─────────────────────────────────────────
+    async function deactivateMenu(id, name) {
+        if (!confirm(`'${name}' 메뉴를 비활성화하시겠습니까?`)) return;
+        const res  = await authFetch(`/api/admin/menu/${id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (res.ok) { showToast(`✅ ${data.message}`); loadMenus(); }
+        else        { showToast(`❌ ${data.detail}`, "error"); }
+    }
+
+    // ── 주문 내역 불러오기 ────────────────────────────────────
+    async function loadOrders() {
+        const res  = await authFetch("/api/admin/orders");
+        const data = await res.json();
+        const tbody = document.getElementById("orderTableBody");
+
+        if (!data.orders || data.orders.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color:#4a5568;text-align:center">주문 내역이 없습니다.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = data.orders.map(o => `
+            <tr>
+                <td>#${o.order_id}</td>
+                <td>${o.username || "-"}</td>
+                <td>${o.total.toLocaleString()}원</td>
+                <td>
+                    ${o.status === "paid"      ? '<span class="badge badge-paid">결제완료</span>'  : ""}
+                    ${o.status === "cancelled" ? '<span class="badge badge-cancel">취소됨</span>'  : ""}
+                    ${o.status === "pending"   ? '<span class="badge badge-pending">대기중</span>' : ""}
+                </td>
+                <td>${o.created_at}</td>
+                <td>
+                    ${o.status === "paid"
+                        ? `<button class="btn-danger" onclick="cancelOrder(${o.order_id})">취소</button>`
+                        : "-"}
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    // ── 주문 취소 ─────────────────────────────────────────────
+    async function cancelOrder(orderId) {
+        if (!confirm(`주문 #${orderId}을 취소하시겠습니까?`)) return;
+        const res  = await authFetch(`/api/orders/${orderId}/cancel`, { method: "POST" });
+        const data = await res.json();
+        if (res.ok) { showToast(`✅ ${data.message}`); loadOrders(); }
+        else        { showToast(`❌ ${data.detail}`, "error"); }
+    }
+
+    // ── 회원정보 수정 ─────────────────────────────────────────
+    document.getElementById("updateMeForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name     = document.getElementById("newName").value.trim();
+        const password = document.getElementById("newPassword").value;
+        const body = {};
+        if (name)     body.name     = name;
+        if (password) body.password = password;
+
+        if (!Object.keys(body).length) {
+            showToast("변경할 내용을 입력해주세요.", "error");
+            return;
+        }
+        const res  = await authFetch("/api/me", { method: "PUT", body: JSON.stringify(body) });
+        const data = await res.json();
+        if (res.ok) { showToast(`✅ ${data.message}`); e.target.reset(); }
+        else        { showToast(`❌ ${data.detail}`, "error"); }
+    });
+
+    // ── 초기 로드 ─────────────────────────────────────────────
+    checkAdmin();
+    loadMenus();
+</script>
+</body>
+</html>

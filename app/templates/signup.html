@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>회원가입 — Coffee Order AI</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', 'Noto Sans KR', Arial, sans-serif;
+            min-height: 100vh; display: grid; place-items: center;
+            background: linear-gradient(135deg, #0f1117 0%, #1a1d27 100%); color: #e2e8f0;
+        }
+        .card {
+            width: min(420px, 92vw); background: #1a1d27;
+            border: 1px solid #2e3348; border-radius: 24px;
+            padding: 40px 36px; box-shadow: 0 24px 60px rgba(0,0,0,0.4);
+        }
+        .logo { text-align: center; margin-bottom: 32px; }
+        .logo-icon { font-size: 48px; }
+        .logo-title {
+            font-size: 22px; font-weight: 800; margin-top: 8px;
+            background: linear-gradient(90deg, #6366f1, #22d3ee);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .logo-sub { font-size: 13px; color: #8892a4; margin-top: 4px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-size: 13px; font-weight: 600; color: #94a3b8; margin-bottom: 7px; }
+        input {
+            width: 100%; padding: 12px 16px; border-radius: 12px;
+            border: 1px solid #2e3348; background: #22263a; color: #e2e8f0;
+            font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.15s;
+        }
+        input:focus { border-color: #6366f1; }
+        input::placeholder { color: #4a5568; }
+        .hint { font-size: 11px; color: #64748b; margin-top: 5px; }
+        .optional { font-size: 11px; color: #6366f1; margin-left: 4px; font-weight: 600; }
+        .divider {
+            border: none;
+            border-top: 1px solid #2e3348;
+            margin: 20px 0;
+        }
+        .divider-label {
+            text-align: center;
+            font-size: 11px;
+            color: #4a5568;
+            margin-bottom: 16px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+        .btn {
+            width: 100%; padding: 13px; border: none; border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 8px;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .error { color: #f87171; font-size: 13px; margin-top: 12px; text-align: center; min-height: 20px; }
+        .footer { text-align: center; margin-top: 24px; font-size: 13px; color: #8892a4; }
+        .footer a { color: #22d3ee; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">
+            <div class="logo-icon">☕</div>
+            <div class="logo-title">Coffee Order AI</div>
+            <div class="logo-sub">새 계정을 만들어보세요</div>
+        </div>
+        <form id="signupForm">
+            <div class="form-group">
+                <label for="username">사용자 이름 (아이디)</label>
+                <input id="username" type="text" placeholder="3~50자 이내" autocomplete="username" required />
+                <p class="hint">3자 이상 입력해 주세요</p>
+            </div>
+            <div class="form-group">
+                <label for="name">이름</label>
+                <input id="name" type="text" placeholder="실명 입력" autocomplete="name" required />
+                <p class="hint">1자 이상 입력해 주세요</p>
+            </div>
+            <div class="form-group">
+                <label for="password">비밀번호</label>
+                <input id="password" type="password" placeholder="4자 이상" autocomplete="new-password" required />
+                <p class="hint">4자 이상 입력해 주세요</p>
+            </div>
+
+            <hr class="divider" />
+            <p class="divider-label">관리자 전용</p>
+
+            <div class="form-group">
+                <label for="adminCode">관리자 코드 <span class="optional">선택</span></label>
+                <input id="adminCode" type="password" placeholder="관리자 코드가 있으면 입력" autocomplete="off" />
+                <p class="hint">일반 회원은 비워두세요</p>
+            </div>
+
+            <button class="btn" type="submit">회원가입</button>
+            <p class="error" id="errorMsg"></p>
+        </form>
+        <div class="footer">이미 계정이 있으신가요? <a href="/">로그인</a></div>
+    </div>
+    <script>
+        document.getElementById("signupForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username  = document.getElementById("username").value.trim();
+            const name      = document.getElementById("name").value.trim();
+            const password  = document.getElementById("password").value;
+            const adminCode = document.getElementById("adminCode").value;
+            const errorMsg  = document.getElementById("errorMsg");
+            errorMsg.textContent = "";
+
+            // 기본 필드 구성
+            const body = { username, name, password };
+
+            // 관리자 코드가 있으면 포함
+            if (adminCode) body.admin_code = adminCode;
+
+            try {
+                const res = await fetch("/api/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    errorMsg.textContent = data.detail || "회원가입에 실패했습니다.";
+                    return;
+                }
+                // 회원가입 성공 → 로그인 페이지로 이동
+                window.location.href = "/?signup=success";
+            } catch {
+                errorMsg.textContent = "서버 오류가 발생했습니다.";
+            }
+        });
+    </script>
+</body>
+</html>
